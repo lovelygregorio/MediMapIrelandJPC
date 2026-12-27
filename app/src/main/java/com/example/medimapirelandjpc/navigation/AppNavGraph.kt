@@ -1,5 +1,6 @@
 package com.example.medimapirelandjpc.navigation
 
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -11,6 +12,8 @@ import androidx.navigation.compose.composable
 import com.example.medimapirelandjpc.screens.home.HomeScreen
 import com.example.medimapirelandjpc.screens.facilities.FacilitiesScreen
 import com.example.medimapirelandjpc.screens.addfacility.AddFacilityScreen
+import com.example.medimapirelandjpc.screens.details.FacilityDetailsScreen
+import com.example.medimapirelandjpc.screens.editfacility.EditFacilityScreen
 import com.example.medimapirelandjpc.screens.map.MapScreen
 import com.example.medimapirelandjpc.screens.profile.ProfileScreen
 import com.example.medimapirelandjpc.viewmodels.FacilityViewModel
@@ -21,8 +24,13 @@ fun AppNavGraph(
     navController: NavHostController,
     modifier: Modifier = Modifier
 ) {
-    // Shared ViewModel for all facility screens
+
+    // Shared ViewModel across all facility screens
     val facilityViewModel: FacilityViewModel = viewModel()
+
+    // Observe changes to healthcare facilities
+    val facilities by facilityViewModel.facilities
+        .collectAsStateWithLifecycle()
 
     NavHost(
         navController = navController,
@@ -38,16 +46,21 @@ fun AppNavGraph(
         // Display all saved facilities
         composable(AppDestinations.Facilities.route) {
 
-            val facilities by facilityViewModel.facilities
-                .collectAsStateWithLifecycle()
-
             FacilitiesScreen(
                 facilities = facilities,
+
                 onDelete = { id ->
                     facilityViewModel.deleteFacility(id)
                 },
+
                 onToggleFavourite = { id ->
                     facilityViewModel.toggleFavourite(id)
+                },
+
+                onViewDetails = { id ->
+                    navController.navigate(
+                        AppDestinations.Details.createRoute(id)
+                    )
                 }
             )
         }
@@ -74,7 +87,79 @@ fun AppNavGraph(
             )
         }
 
-        // Map screen
+        // View individual healthcare facility details
+        composable(AppDestinations.Details.route) { backStackEntry ->
+
+            val facilityId =
+                backStackEntry.arguments?.getString("facilityId")
+
+            val facility = facilities.find {
+                it.id == facilityId
+            }
+
+            if (facility != null) {
+
+                FacilityDetailsScreen(
+                    facility = facility,
+
+                    onEdit = {
+                        navController.navigate(
+                            AppDestinations.EditFacility
+                                .createRoute(facility.id)
+                        )
+                    },
+
+                    onDelete = {
+                        facilityViewModel.deleteFacility(facility.id)
+                        navController.popBackStack()
+                    },
+
+                    onToggleFavourite = {
+                        facilityViewModel.toggleFavourite(facility.id)
+                    },
+
+                    onBack = {
+                        navController.popBackStack()
+                    }
+                )
+
+            } else {
+                Text("Healthcare facility not found.")
+            }
+        }
+
+        // Edit an existing healthcare facility
+        composable(AppDestinations.EditFacility.route) { backStackEntry ->
+
+            val facilityId =
+                backStackEntry.arguments?.getString("facilityId")
+
+            val facility = facilities.find {
+                it.id == facilityId
+            }
+
+            if (facility != null) {
+
+                EditFacilityScreen(
+                    facility = facility,
+
+                    onUpdate = { updatedFacility ->
+
+                        facilityViewModel.updateFacility(
+                            updatedFacility
+                        )
+
+                        // Return to updated facility details
+                        navController.popBackStack()
+                    }
+                )
+
+            } else {
+                Text("Healthcare facility not found.")
+            }
+        }
+
+        // Healthcare facilities map
         composable(AppDestinations.Map.route) {
             MapScreen()
         }

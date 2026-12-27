@@ -15,19 +15,37 @@ import com.example.medimapirelandjpc.models.HealthcareFacilityModel
 // Form for adding a new healthcare facility
 @Composable
 fun AddFacilityScreen(
+    existingFacility: HealthcareFacilityModel? = null,
     onSave: (HealthcareFacilityModel) -> Unit
 ) {
     // Store form input values
-    var name by rememberSaveable { mutableStateOf("") }
-    var description by rememberSaveable { mutableStateOf("") }
-    var county by rememberSaveable { mutableStateOf("") }
-    var facilityType by rememberSaveable { mutableStateOf("") }
-    var ownership by rememberSaveable { mutableStateOf("") }
-    var services by rememberSaveable { mutableStateOf("") }
-    var address by rememberSaveable { mutableStateOf("") }
-    var phone by rememberSaveable { mutableStateOf("") }
-    var website by rememberSaveable { mutableStateOf("") }
-
+    var name by rememberSaveable { mutableStateOf("")
+        mutableStateOf(existingFacility?.name ?: "")
+    }
+    var description by rememberSaveable { mutableStateOf("")
+        mutableStateOf(existingFacility?.description ?: "")
+    }
+    var county by rememberSaveable { mutableStateOf("")
+        mutableStateOf(existingFacility?.county ?: "")
+    }
+    var facilityType by rememberSaveable { mutableStateOf("")
+        mutableStateOf(existingFacility?.facilityType ?: "")
+    }
+    var ownership by rememberSaveable { mutableStateOf("")
+        mutableStateOf(existingFacility?.ownership ?: "")
+    }
+    var services by rememberSaveable { mutableStateOf("")
+        mutableStateOf(existingFacility?.services ?: "")
+    }
+    var address by rememberSaveable { mutableStateOf("")
+        mutableStateOf(existingFacility?.address ?: "")
+    }
+    var phone by rememberSaveable { mutableStateOf("")
+        mutableStateOf(existingFacility?.phone ?: "")
+    }
+    var website by rememberSaveable { mutableStateOf("")
+        mutableStateOf(existingFacility?.website ?: "")
+    }
     var showError by rememberSaveable { mutableStateOf(false) }
 
     Column(
@@ -39,7 +57,10 @@ fun AddFacilityScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text(
-            text = "Add Healthcare Facility",
+            text = if (existingFacility == null)
+                "Add Healthcare Facility"
+            else
+                "Edit Healthcare Facility",
             style = MaterialTheme.typography.headlineSmall
         )
 
@@ -151,7 +172,10 @@ fun AddFacilityScreen(
                 ) {
                     showError = true
                 } else {
-                    val facility = HealthcareFacilityModel(
+                    // Create a new facility or update an existing one
+                    val facility = (
+                            existingFacility ?: HealthcareFacilityModel()
+                            ).copy(
                         name = name.trim(),
                         description = description.trim(),
                         county = county,
@@ -170,7 +194,12 @@ fun AddFacilityScreen(
                 .fillMaxWidth()
                 .height(50.dp)
         ) {
-            Text("Save Facility")
+            Text(
+                if (existingFacility == null)
+                    "Save Facility"
+                else
+                    "Update Facility"
+            )
         }
 
         Spacer(modifier = Modifier.height(16.dp))

@@ -19,7 +19,8 @@ import com.example.medimapirelandjpc.models.HealthcareFacilityModel
 fun FacilitiesScreen(
     facilities: List<HealthcareFacilityModel>,
     onDelete: (String) -> Unit,
-    onToggleFavourite: (String) -> Unit
+    onToggleFavourite: (String) -> Unit,
+    onViewDetails: (String) -> Unit
 ) {
 
     // Store selected facility for deletion
@@ -72,6 +73,9 @@ fun FacilitiesScreen(
                 ) { facility ->
 
                     Card(
+                        onClick = {
+                            onViewDetails(facility.id)
+                        },
                         modifier = Modifier.fillMaxWidth(),
                         elevation = CardDefaults.cardElevation(
                             defaultElevation = 4.dp

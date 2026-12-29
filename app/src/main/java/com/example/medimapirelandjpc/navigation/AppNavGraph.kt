@@ -17,16 +17,19 @@ import com.example.medimapirelandjpc.screens.editfacility.EditFacilityScreen
 import com.example.medimapirelandjpc.screens.map.MapScreen
 import com.example.medimapirelandjpc.screens.profile.ProfileScreen
 import com.example.medimapirelandjpc.viewmodels.FacilityViewModel
+import com.example.medimapirelandjpc.viewmodels.AuthViewModel
 
 // Navigation graph for MediMap Ireland
 @Composable
 fun AppNavGraph(
     navController: NavHostController,
+    authViewModel: AuthViewModel,
+    userId: String,
     modifier: Modifier = Modifier
 ) {
-
-    // Shared ViewModel across all facility screens
-    val facilityViewModel: FacilityViewModel = viewModel()
+    // Observe the current Firebase user
+    val facilityViewModel: FacilityViewModel =
+        viewModel(key = "facilities_$userId")
 
     // Observe changes to healthcare facilities
     val facilities by facilityViewModel.facilities
@@ -166,7 +169,9 @@ fun AppNavGraph(
 
         // User profile
         composable(AppDestinations.Profile.route) {
-            ProfileScreen()
+            ProfileScreen(
+                authViewModel = authViewModel
+            )
         }
     }
 }

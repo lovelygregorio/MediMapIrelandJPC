@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1026234003770",
+    "project_id": "medimapirelandjpc",
+    "storage_bucket": "medimapirelandjpc.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1026234003770:android:a87654aa2e66e7010d6003",
+        "android_client_info": {
+          "package_name": "com.example.medimapirelandjpc"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCzNfBo8uu6TQrUIjb3s0XxWA-BimqSpzA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -15,3 +15,5 @@
 local.properties
 # Android Studio settings
 .idea/
+# Firebase configuration
+/app/google-services.json

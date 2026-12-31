@@ -274,7 +274,14 @@ fun LoginScreen(
 
                     } catch (e: GetCredentialException) {
 
-                        googleSignInError = "Google Sign-In failed. Please try again."
+                        android.util.Log.e(
+                            "GoogleSignIn",
+                            "Credential error: ${e.type}",
+                            e
+                        )
+
+                        googleSignInError =
+                            "Google Sign-In failed: ${e.javaClass.simpleName}"
 
                     } catch (e: GoogleIdTokenParsingException) {
 

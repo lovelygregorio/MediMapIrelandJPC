@@ -1,23 +1,29 @@
 package com.example.medimapirelandjpc.navigation
 
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
-import com.example.medimapirelandjpc.screens.home.HomeScreen
+import androidx.navigation.navArgument
 import com.example.medimapirelandjpc.screens.facilities.FacilitiesScreen
 import com.example.medimapirelandjpc.screens.addfacility.AddFacilityScreen
 import com.example.medimapirelandjpc.screens.details.FacilityDetailsScreen
 import com.example.medimapirelandjpc.screens.editfacility.EditFacilityScreen
+import com.example.medimapirelandjpc.screens.home.HomeScreen
 import com.example.medimapirelandjpc.screens.map.MapScreen
 import com.example.medimapirelandjpc.screens.profile.ProfileScreen
 import com.example.medimapirelandjpc.viewmodels.FacilityViewModel
 import com.example.medimapirelandjpc.viewmodels.AuthViewModel
+
+private const val FACILITY_ID = "facilityId"
 
 // Navigation graph for MediMap Ireland
 @Composable
@@ -34,6 +40,22 @@ fun AppNavGraph(
     // Observe changes to healthcare facilities
     val facilities by facilityViewModel.facilities
         .collectAsStateWithLifecycle()
+
+    val error by facilityViewModel.error.collectAsStateWithLifecycle()
+
+    // Keep database errors visible even if the user has changed screens.
+    error?.let { message ->
+        AlertDialog(
+            onDismissRequest = { facilityViewModel.dismissError() },
+            title = { Text("Facility data error") },
+            text = { Text(message) },
+            confirmButton = {
+                TextButton(onClick = { facilityViewModel.dismissError() }) {
+                    Text("OK")
+                }
+            }
+        )
+    }
 
     NavHost(
         navController = navController,
@@ -61,9 +83,7 @@ fun AppNavGraph(
                 },
 
                 onViewDetails = { id ->
-                    navController.navigate(
-                        AppDestinations.Details.createRoute(id)
-                    )
+                    navController.navigateToFacilityDetails(id)
                 }
             )
         }
@@ -91,14 +111,17 @@ fun AppNavGraph(
         }
 
         // View individual healthcare facility details
-        composable(AppDestinations.Details.route) { backStackEntry ->
+        composable(
+            route = AppDestinations.Details.route,
+            arguments = listOf(navArgument(FACILITY_ID) { type = NavType.StringType })
+        ) { navBackStackEntry ->
 
-            val facilityId =
-                backStackEntry.arguments?.getString("facilityId")
+            val id = navBackStackEntry.arguments?.getString(FACILITY_ID)
 
             val facility = facilities.find {
-                it.id == facilityId
+                it.id == id
             }
+
 
             if (facility != null) {
 
@@ -127,18 +150,20 @@ fun AppNavGraph(
                 )
 
             } else {
-                Text("Healthcare facility not found.")
+                Text("Facility unavailable or still loading.")
             }
         }
 
         // Edit an existing healthcare facility
-        composable(AppDestinations.EditFacility.route) { backStackEntry ->
+        composable(
+            route = AppDestinations.EditFacility.route,
+            arguments = listOf(navArgument(FACILITY_ID) { type = NavType.StringType })
+        ) { navBackStackEntry ->
 
-            val facilityId =
-                backStackEntry.arguments?.getString("facilityId")
+            val id = navBackStackEntry.arguments?.getString(FACILITY_ID)
 
             val facility = facilities.find {
-                it.id == facilityId
+                it.id == id
             }
 
             if (facility != null) {
@@ -158,20 +183,28 @@ fun AppNavGraph(
                 )
 
             } else {
-                Text("Healthcare facility not found.")
+                Text("Facility unavailable or still loading.")
             }
         }
 
         // Healthcare facilities map
-        composable(AppDestinations.Map.route) {
+        composable(route = AppDestinations.Map.route) {
             MapScreen()
         }
 
         // User profile
-        composable(AppDestinations.Profile.route) {
+        composable(route = AppDestinations.Profile.route) {
             ProfileScreen(
                 authViewModel = authViewModel
             )
         }
     }
 }
+    //// Navigate to individual healthcare facility details
+    private fun NavHostController.navigateToFacilityDetails(facilityId: String) {
+        navigate(AppDestinations.Details.createRoute(facilityId))
+    }
+
+    private fun NavHostController.navigateToEditFacility(facilityId: String) {
+        navigate(AppDestinations.EditFacility.createRoute(facilityId))
+    }

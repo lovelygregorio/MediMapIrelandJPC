@@ -9,10 +9,13 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.medimapirelandjpc.models.HealthcareFacilityModel
+import com.example.medimapirelandjpc.components.FacilityDropdown
+import com.example.medimapirelandjpc.models.FacilityOptions
 
 // Display healthcare facilities
 @Composable
@@ -23,54 +26,91 @@ fun FacilitiesScreen(
     onViewDetails: (String) -> Unit
 ) {
 
-    // Store selected facility for deletion
-    var facilityToDelete by remember {
-        mutableStateOf<HealthcareFacilityModel?>(null)
+    // Store search and filter selections}
+    var query by rememberSaveable { mutableStateOf("") }
+    var county by rememberSaveable { mutableStateOf("All") }
+    var type by rememberSaveable { mutableStateOf("All") }
+    var ownership by rememberSaveable { mutableStateOf("All") }
+    var favourites by rememberSaveable { mutableStateOf(false) }
+    var alphabetical by rememberSaveable { mutableStateOf(false) }
+    var showFilters by rememberSaveable { mutableStateOf(false) }
+
+
+    // Store selected facility ID for deletion
+    var deleteId by rememberSaveable { mutableStateOf<String?>(null) }
+
+    val visible = remember(facilities, query, county, type, ownership, favourites, alphabetical) {
+        val term = query.trim()
+        val matches = facilities.filter { f ->
+            (county == "All" || county == f.county) &&
+                    (type == "All" || type == f.facilityType) &&
+                    (ownership == "All" || ownership == f.ownership) &&
+                    (!favourites || f.isFavourite) &&
+                    listOf(f.name, f.description, f.services, f.address, f.county)
+                        .any { it.contains(term, ignoreCase = true) }
+        }
+
+        // Sort alphabetically or by newest facility
+        if (alphabetical) matches.sortedBy { it.name.lowercase() }
+        else matches.sortedByDescending { it.createdAt }
     }
 
-    Column(
+
+    LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .padding(16.dp)
-    ) {
+            .imePadding(),
 
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        item {
         Text(
             text = "Healthcare Facilities",
             style = MaterialTheme.typography.headlineSmall
         )
 
-        Spacer(modifier = Modifier.height(8.dp))
-
-        Text(
-            text = "Total facilities: ${facilities.size}",
-            style = MaterialTheme.typography.bodyMedium
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        // Display empty list message
-        if (facilities.isEmpty()) {
-
-            Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = "No healthcare facilities added yet."
-                )
+            OutlinedTextField(
+                value = query, onValueChange = { query = it },
+                label = { Text("Search facilities or services") },
+                singleLine = true, modifier = Modifier.fillMaxWidth()
+            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = { showFilters = !showFilters }) {
+                    Text(if (showFilters) "Hide filters" else "Filters")
+                }
+                TextButton(onClick = { alphabetical = !alphabetical }) {
+                    Text(if (alphabetical) "Sort A–Z" else "Newest first")
+                }
+                TextButton(onClick = {
+                    query = ""
+                    county = "All"
+                    type = "All"
+                    ownership = "All"
+                    favourites = false
+                    alphabetical = false
+                }) { Text("Reset") }
             }
+            if (showFilters) {
+                FacilityDropdown("County", listOf("All") + FacilityOptions.counties, county) { county = it }
+                FacilityDropdown("Type", listOf("All") + FacilityOptions.facilityTypes, type) { type = it }
+                FacilityDropdown("Ownership", listOf("All") + FacilityOptions.ownershipTypes, ownership) { ownership = it }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Favourites only", modifier = Modifier.weight(1f))
+                Switch(checked = favourites, onCheckedChange = { favourites = it })
+            }
+            Text("Showing ${visible.size} of ${facilities.size}", style = MaterialTheme.typography.labelLarge)
+        }
+        if (visible.isEmpty()) item {
+            Text(if (facilities.isEmpty()) "No facilities yet. Tap Add to create one."
+            else "No matches. Try Reset.")
+        }
 
-        } else {
-
-            // Display facilities in a scrollable list
-            LazyColumn(
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-
-                items(
-                    items = facilities,
-                    key = { it.id }
-                ) { facility ->
+        items(
+            items = visible,
+            key = { it.id }
+        ) { facility ->
 
                     Card(
                         onClick = {
@@ -83,15 +123,14 @@ fun FacilitiesScreen(
                     ) {
 
                         Column(
-                            modifier = Modifier.padding(16.dp)
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(5.dp)
                         ) {
 
                             Text(
                                 text = facility.name,
                                 style = MaterialTheme.typography.titleLarge
                             )
-
-                            Spacer(modifier = Modifier.height(8.dp))
 
                             Text(
                                 text = "County: ${facility.county}"
@@ -123,6 +162,7 @@ fun FacilitiesScreen(
                                 horizontalArrangement = Arrangement.End
                             ) {
 
+                            // Toggle favourite status
                                 IconButton(
                                     onClick = {
                                         onToggleFavourite(facility.id)
@@ -145,15 +185,12 @@ fun FacilitiesScreen(
                                         tint = MaterialTheme.colorScheme.primary
                                     )
                                 }
-
+                            // Select facility for deletion
                                 IconButton(
-                                    onClick = {
-                                        facilityToDelete = facility
-                                    }
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Delete,
-                                        contentDescription = "Delete facility",
+                                    onClick = { deleteId = facility.id }
+                                    ) {
+                                    Icon(Icons.Default.Delete,
+                                        "Delete facility",
                                         tint = MaterialTheme.colorScheme.error
                                     )
                                 }
@@ -162,22 +199,23 @@ fun FacilitiesScreen(
                     }
                 }
             }
-        }
-    }
+
 
     // Display confirmation before deletion
-    facilityToDelete?.let { facility ->
+facilities.find {
+    it.id == deleteId
+}?.let { facility ->
 
-        AlertDialog(
-            onDismissRequest = {
-                facilityToDelete = null
-            },
+    AlertDialog(
+        onDismissRequest = {
+            deleteId = null
+        },
+        title = {
+            Text("Delete Facility")
+        },
 
-            title = {
-                Text("Delete Facility")
-            },
 
-            text = {
+        text = {
                 Text("Are you sure you want to delete ${facility.name}?")
             },
 
@@ -185,7 +223,7 @@ fun FacilitiesScreen(
                 TextButton(
                     onClick = {
                         onDelete(facility.id)
-                        facilityToDelete = null
+                        deleteId = null
                     }
                 ) {
                     Text("Delete")
@@ -195,7 +233,7 @@ fun FacilitiesScreen(
             dismissButton = {
                 TextButton(
                     onClick = {
-                        facilityToDelete = null
+                        deleteId = null
                     }
                 ) {
                     Text("Cancel")

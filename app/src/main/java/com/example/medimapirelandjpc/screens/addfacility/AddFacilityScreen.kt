@@ -1,5 +1,15 @@
 package com.example.medimapirelandjpc.screens.addfacility
 
+import android.Manifest
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.medimapirelandjpc.viewmodels.MapViewModel
+import com.google.android.gms.maps.model.CameraPosition
+import com.google.android.gms.maps.model.LatLng
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -11,57 +21,68 @@ import androidx.compose.ui.unit.dp
 import com.example.medimapirelandjpc.components.FacilityDropdown
 import com.example.medimapirelandjpc.models.FacilityOptions
 import com.example.medimapirelandjpc.models.HealthcareFacilityModel
+import com.google.maps.android.compose.GoogleMap
+import com.google.maps.android.compose.Marker
+import com.google.maps.android.compose.rememberCameraPositionState
+import com.google.maps.android.compose.rememberUpdatedMarkerState
 
 // Form for adding a new healthcare facility
 @Composable
 fun AddFacilityScreen(
-    existingFacility: HealthcareFacilityModel? = null,
-    onSave: (HealthcareFacilityModel) -> Unit
+    existingFacility: HealthcareFacilityModel? = null, onSave: (HealthcareFacilityModel) -> Unit
 ) {
     // Store form input values
-    var name by rememberSaveable { mutableStateOf("")
+    var name by rememberSaveable {
         mutableStateOf(existingFacility?.name ?: "")
     }
-    var description by rememberSaveable { mutableStateOf("")
+    var description by rememberSaveable {
         mutableStateOf(existingFacility?.description ?: "")
     }
-    var county by rememberSaveable { mutableStateOf("")
+    var county by rememberSaveable {
         mutableStateOf(existingFacility?.county ?: "")
     }
-    var facilityType by rememberSaveable { mutableStateOf("")
+    var facilityType by rememberSaveable {
         mutableStateOf(existingFacility?.facilityType ?: "")
     }
-    var ownership by rememberSaveable { mutableStateOf("")
+    var ownership by rememberSaveable {
         mutableStateOf(existingFacility?.ownership ?: "")
     }
-    var services by rememberSaveable { mutableStateOf("")
+    var services by rememberSaveable {
         mutableStateOf(existingFacility?.services ?: "")
     }
-    var address by rememberSaveable { mutableStateOf("")
+    var address by rememberSaveable {
         mutableStateOf(existingFacility?.address ?: "")
     }
-    var phone by rememberSaveable { mutableStateOf("")
+    var phone by rememberSaveable {
         mutableStateOf(existingFacility?.phone ?: "")
     }
-    var website by rememberSaveable { mutableStateOf("")
+    var website by rememberSaveable {
         mutableStateOf(existingFacility?.website ?: "")
     }
-    var showError by rememberSaveable { mutableStateOf(false) }
+    var showError by rememberSaveable {
+        mutableStateOf(false)
+    }
+
+// Store selected healthcare facility location
+    var location by rememberSaveable {
+        mutableStateOf(facilityPoint(existingFacility?.lat, existingFacility?.lng))
+    }
+
+// Control visibility of the location picker
+    var picking by rememberSaveable {
+        mutableStateOf(false)
+    }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .imePadding()
             .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+            .padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text(
-            text = if (existingFacility == null)
-                "Add Healthcare Facility"
-            else
-                "Edit Healthcare Facility",
-            style = MaterialTheme.typography.headlineSmall
+            text = if (existingFacility == null) "Add Healthcare Facility"
+            else "Edit Healthcare Facility", style = MaterialTheme.typography.headlineSmall
         )
 
         Text(
@@ -93,24 +114,21 @@ fun AddFacilityScreen(
             label = "County *",
             options = FacilityOptions.counties,
             selectedOption = county,
-            onOptionSelected = { county = it }
-        )
+            onOptionSelected = { county = it })
 
         // Facility type selection
         FacilityDropdown(
             label = "Facility Type *",
             options = FacilityOptions.facilityTypes,
             selectedOption = facilityType,
-            onOptionSelected = { facilityType = it }
-        )
+            onOptionSelected = { facilityType = it })
 
         // Ownership selection
         FacilityDropdown(
             label = "Ownership *",
             options = FacilityOptions.ownershipTypes,
             selectedOption = ownership,
-            onOptionSelected = { ownership = it }
-        )
+            onOptionSelected = { ownership = it })
 
         // Healthcare services
         OutlinedTextField(
@@ -129,6 +147,29 @@ fun AddFacilityScreen(
             minLines = 2,
             modifier = Modifier.fillMaxWidth()
         )
+        // Healthcare facility location
+        Text(
+            text = "Facility Location", style = MaterialTheme.typography.titleMedium
+        )
+
+        // Display selected GPS coordinates
+        Text(text = location?.let {
+            "Latitude: %.5f, Longitude: %.5f".format(
+                it.latitude, it.longitude
+            )
+        } ?: "No location selected.", style = MaterialTheme.typography.bodyMedium)
+
+        // Open Google Maps location picker
+        OutlinedButton(
+            onClick = {
+                picking = true
+            }, modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(
+                if (location == null) "Choose Location"
+                else "Change Location"
+            )
+        }
 
         // Contact number
         OutlinedTextField(
@@ -149,12 +190,7 @@ fun AddFacilityScreen(
         )
 
         // Display validation message
-        if (showError && (
-                    name.isBlank() ||
-                            county.isBlank() ||
-                            facilityType.isBlank() ||
-                            ownership.isBlank()
-                    )) {
+        if (showError && (name.isBlank() || county.isBlank() || facilityType.isBlank() || ownership.isBlank())) {
             Text(
                 text = "Please complete all required fields (*).",
                 color = MaterialTheme.colorScheme.error
@@ -164,18 +200,11 @@ fun AddFacilityScreen(
         // Save healthcare facility
         Button(
             onClick = {
-                if (
-                    name.isBlank() ||
-                    county.isBlank() ||
-                    facilityType.isBlank() ||
-                    ownership.isBlank()
-                ) {
+                if (name.isBlank() || county.isBlank() || facilityType.isBlank() || ownership.isBlank()) {
                     showError = true
                 } else {
                     // Create a new facility or update an existing one
-                    val facility = (
-                            existingFacility ?: HealthcareFacilityModel()
-                            ).copy(
+                    val facility = (existingFacility ?: HealthcareFacilityModel()).copy(
                         name = name.trim(),
                         description = description.trim(),
                         county = county,
@@ -184,24 +213,253 @@ fun AddFacilityScreen(
                         services = services.trim(),
                         address = address.trim(),
                         phone = phone.trim(),
-                        website = website.trim()
+                        website = website.trim(),
+                        lat = location?.latitude,
+                        lng = location?.longitude
                     )
 
                     onSave(facility)
                 }
-            },
-            modifier = Modifier
+            }, modifier = Modifier
                 .fillMaxWidth()
                 .height(50.dp)
         ) {
             Text(
-                if (existingFacility == null)
-                    "Save Facility"
-                else
-                    "Update Facility"
+                if (existingFacility == null) "Save Facility"
+                else "Update Facility"
             )
         }
 
         Spacer(modifier = Modifier.height(16.dp))
+
+        // Display Google Maps location picker
+        if (picking) {
+
+            FacilityLocationPicker(
+                initial = location,
+
+                onCancel = {
+                    picking = false
+                },
+
+                onConfirm = { point ->
+                    location = point
+                    picking = false
+                })
+        }
+    }
+}
+
+// Validate healthcare facility coordinates
+private fun facilityPoint(
+    lat: Double?, lng: Double?
+): LatLng? {
+
+    if (lat == null || lng == null || lat !in -90.0..90.0 || lng !in -180.0..180.0) {
+        return null
+    }
+
+    return LatLng(lat, lng)
+}
+
+// Interactive Google Maps location picker
+@Composable
+private fun FacilityLocationPicker(
+    initial: LatLng?,
+    onCancel: () -> Unit,
+    onConfirm: (LatLng) -> Unit,
+    mapViewModel: MapViewModel = viewModel()
+) {
+
+    // Store selected map marker position
+    var pin by rememberSaveable {
+        mutableStateOf(initial)
+    }
+
+    var waiting by rememberSaveable {
+        mutableStateOf(false)
+    }
+
+    var message by rememberSaveable {
+        mutableStateOf<String?>(null)
+    }
+
+    // Observe current GPS location
+    val currentLocation by mapViewModel.currentLatLng.collectAsStateWithLifecycle()
+
+    val isLoading by mapViewModel.isLoading.collectAsStateWithLifecycle()
+
+    val error by mapViewModel.error.collectAsStateWithLifecycle()
+
+    // Centre map on Ireland or existing facility
+    val cameraPositionState = rememberCameraPositionState {
+
+        position = CameraPosition.fromLatLngZoom(
+            initial ?: LatLng(53.4129, -8.2439), if (initial == null) 6.5f else 15f
+        )
+    }
+
+    // Request location permissions
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { permissions ->
+
+        if (permissions.values.any { it }) {
+
+            message = null
+            waiting = true
+            mapViewModel.getCurrentLocation()
+
+        } else {
+
+            message = "Location permission denied. " + "Please select a location manually."
+        }
+    }
+
+    // Update marker using current GPS coordinates
+    LaunchedEffect(
+        waiting, isLoading, currentLocation, error
+    ) {
+
+        if (waiting && !mapViewModel.isLoading.value) {
+
+            val point = mapViewModel.currentLatLng.value
+            val failure = mapViewModel.error.value
+
+            if (failure != null) {
+
+                message = failure
+
+            } else if (point != null) {
+
+                pin = point
+
+                cameraPositionState.position = CameraPosition.fromLatLngZoom(
+                    point, 15f
+                )
+            }
+
+            waiting = false
+        }
+    }
+
+    // Display full-screen Google Maps dialog
+    Dialog(
+        onDismissRequest = onCancel,
+
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false
+        )
+    ) {
+
+        Surface(
+            modifier = Modifier.fillMaxSize()
+        ) {
+
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .safeDrawingPadding()
+                    .padding(16.dp),
+
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+
+                Text(
+                    text = "Select Facility Location",
+                    style = MaterialTheme.typography.headlineSmall
+                )
+
+                Text(
+                    text = "Tap the map to select a location or " + "use your current location.",
+                    style = MaterialTheme.typography.bodyMedium
+                )
+
+                // Retrieve current GPS location
+                OutlinedButton(
+                    onClick = {
+
+                        permissionLauncher.launch(
+                            arrayOf(
+                                Manifest.permission.ACCESS_FINE_LOCATION,
+                                Manifest.permission.ACCESS_COARSE_LOCATION
+                            )
+                        )
+                    },
+
+                    enabled = !isLoading && !waiting,
+
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+
+                    Text(
+                        if (waiting) "Finding location..."
+                        else "Use Current Location"
+                    )
+                }
+
+                // Display location errors
+                message?.let {
+
+                    Text(
+                        text = it, color = MaterialTheme.colorScheme.error
+                    )
+                }
+
+                // Interactive Google Map
+                GoogleMap(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f),
+
+                    cameraPositionState = cameraPositionState,
+
+                    // Select a location by tapping the map
+                    onMapClick = { selectedLocation ->
+
+                        waiting = false
+                        message = null
+                        pin = selectedLocation
+                    }) {
+
+                    // Display selected facility marker
+                    pin?.let { point ->
+
+                        Marker(
+                            state = rememberUpdatedMarkerState(
+                                position = point
+                            ),
+
+                            title = "Healthcare Facility"
+                        )
+                    }
+                }
+
+                // Cancel or confirm selected location
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+
+                    TextButton(
+                        onClick = onCancel
+                    ) {
+                        Text("Cancel")
+                    }
+
+                    Button(
+                        enabled = pin != null && !waiting,
+
+                        onClick = {
+                            pin?.let { point ->
+                                onConfirm(point)
+                            }
+                        }) {
+                        Text("Confirm Location")
+                    }
+                }
+            }
+        }
     }
 }

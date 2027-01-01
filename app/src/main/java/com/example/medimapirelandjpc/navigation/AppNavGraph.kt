@@ -206,11 +206,12 @@ fun AppNavGraph(
         }
     }
 }
-    //// Navigate to individual healthcare facility details
-    private fun NavHostController.navigateToFacilityDetails(facilityId: String) {
-        navigate(AppDestinations.Details.createRoute(facilityId))
-    }
 
-    private fun NavHostController.navigateToEditFacility(facilityId: String) {
-        navigate(AppDestinations.EditFacility.createRoute(facilityId))
-    }
+//// Navigate to individual healthcare facility details
+private fun NavHostController.navigateToFacilityDetails(facilityId: String) {
+    navigate(AppDestinations.Details.createRoute(facilityId))
+}
+
+private fun NavHostController.navigateToEditFacility(facilityId: String) {
+    navigate(AppDestinations.EditFacility.createRoute(facilityId))
+}

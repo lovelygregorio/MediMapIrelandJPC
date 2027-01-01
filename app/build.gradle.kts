@@ -1,7 +1,20 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.google.services)
+
+}
+// Load Google Maps API key from local.properties
+val localProperties = Properties()
+
+rootProject.file("local.properties").let { file ->
+    if (file.exists()) {
+        file.inputStream().use {
+            localProperties.load(it)
+        }
+    }
 }
 
 android {
@@ -16,6 +29,10 @@ android {
         targetSdk = 37
         versionCode = 1
         versionName = "1.0"
+
+        // Google Maps API key
+        manifestPlaceholders["MAPS_API_KEY"] =
+            localProperties.getProperty("MAPS_API_KEY", "")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -64,5 +81,9 @@ dependencies {
     androidTestImplementation(libs.androidx.junit)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
+    // Google Maps and GPS location
+    implementation(libs.maps.compose)
+    implementation(libs.play.services.location)
+    implementation(libs.play.services.maps)
 
 }

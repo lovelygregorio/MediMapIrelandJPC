@@ -186,10 +186,16 @@ fun AppNavGraph(
                 Text("Facility unavailable or still loading.")
             }
         }
-
-        // Healthcare facilities map
+// Display saved healthcare facilities on Google Maps
         composable(route = AppDestinations.Map.route) {
-            MapScreen()
+
+            MapScreen(
+                facilities = facilities,
+
+                onViewDetails = { id ->
+                    navController.navigateToFacilityDetails(id)
+                }
+            )
         }
 
         // User profile

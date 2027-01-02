@@ -2,4 +2,19 @@
 <resources>
 
     <style name="Theme.MediMapIrelandJPC" parent="android:Theme.Material.Light.NoActionBar" />
+    <!-- MediMap Ireland splash screen theme -->
+    <style name="Theme.MediMapIrelandJPC.Splash"
+        parent="Theme.SplashScreen">
+
+        <item name="windowSplashScreenBackground">#00695C</item>
+
+        <item name="windowSplashScreenAnimatedIcon">
+            @mipmap/ic_launcher
+        </item>
+
+        <item name="postSplashScreenTheme">
+            @style/Theme.MediMapIrelandJPC
+        </item>
+
+    </style>
 </resources>

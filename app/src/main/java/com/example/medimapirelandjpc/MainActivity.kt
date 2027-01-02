@@ -21,11 +21,15 @@ import com.example.medimapirelandjpc.screens.login.LoginScreen
 import com.example.medimapirelandjpc.screens.register.RegisterScreen
 import com.example.medimapirelandjpc.ui.theme.MediMapIrelandJPCTheme
 import com.example.medimapirelandjpc.viewmodels.AuthViewModel
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 
 // Main entry point of MediMap Ireland
 class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Initialise the MediMap Ireland splash screen
+        installSplashScreen()
+
         super.onCreate(savedInstanceState)
 
         enableEdgeToEdge()

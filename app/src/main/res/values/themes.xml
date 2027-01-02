@@ -3,13 +3,14 @@
 
     <style name="Theme.MediMapIrelandJPC" parent="android:Theme.Material.Light.NoActionBar" />
     <!-- MediMap Ireland splash screen theme -->
-    <style name="Theme.MediMapIrelandJPC.Splash"
-        parent="Theme.SplashScreen">
+    <style name="Theme.MediMapIrelandJPC.Splash" parent="Theme.SplashScreen">
 
-        <item name="windowSplashScreenBackground">#00695C</item>
+        <!-- White splash screen background -->
+        <item name="windowSplashScreenBackground">#FFFFFF</item>
 
+        <!-- Custom MediMap Ireland logo -->
         <item name="windowSplashScreenAnimatedIcon">
-            @mipmap/ic_launcher
+            @drawable/medimap_logo
         </item>
 
         <item name="postSplashScreenTheme">

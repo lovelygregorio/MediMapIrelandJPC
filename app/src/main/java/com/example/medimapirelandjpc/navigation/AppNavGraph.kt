@@ -34,12 +34,10 @@ fun AppNavGraph(
     modifier: Modifier = Modifier
 ) {
     // Observe the current Firebase user
-    val facilityViewModel: FacilityViewModel =
-        viewModel(key = "facilities_$userId")
+    val facilityViewModel: FacilityViewModel = viewModel(key = "facilities_$userId")
 
     // Observe changes to healthcare facilities
-    val facilities by facilityViewModel.facilities
-        .collectAsStateWithLifecycle()
+    val facilities by facilityViewModel.facilities.collectAsStateWithLifecycle()
 
     val error by facilityViewModel.error.collectAsStateWithLifecycle()
 
@@ -53,8 +51,7 @@ fun AppNavGraph(
                 TextButton(onClick = { facilityViewModel.dismissError() }) {
                     Text("OK")
                 }
-            }
-        )
+            })
     }
 
     NavHost(
@@ -65,7 +62,31 @@ fun AppNavGraph(
 
         // Home dashboard
         composable(AppDestinations.Home.route) {
-            HomeScreen()
+
+            HomeScreen(
+                facilities = facilities,
+
+                onAddFacility = {
+                    navController.navigate(
+                        AppDestinations.AddFacility.route
+                    )
+                },
+
+                onViewFacilities = {
+                    navController.navigate(
+                        AppDestinations.Facilities.route
+                    )
+                },
+
+                onViewMap = {
+                    navController.navigate(
+                        AppDestinations.Map.route
+                    )
+                },
+
+                onViewDetails = { id ->
+                    navController.navigateToFacilityDetails(id)
+                })
         }
 
         // Display all saved facilities
@@ -84,8 +105,7 @@ fun AppNavGraph(
 
                 onViewDetails = { id ->
                     navController.navigateToFacilityDetails(id)
-                }
-            )
+                })
         }
 
         // Add a new healthcare facility
@@ -106,8 +126,7 @@ fun AppNavGraph(
 
                         launchSingleTop = true
                     }
-                }
-            )
+                })
         }
 
         // View individual healthcare facility details
@@ -130,8 +149,7 @@ fun AppNavGraph(
 
                     onEdit = {
                         navController.navigate(
-                            AppDestinations.EditFacility
-                                .createRoute(facility.id)
+                            AppDestinations.EditFacility.createRoute(facility.id)
                         )
                     },
 
@@ -146,8 +164,7 @@ fun AppNavGraph(
 
                     onBack = {
                         navController.popBackStack()
-                    }
-                )
+                    })
 
             } else {
                 Text("Facility unavailable or still loading.")
@@ -179,8 +196,7 @@ fun AppNavGraph(
 
                         // Return to updated facility details
                         navController.popBackStack()
-                    }
-                )
+                    })
 
             } else {
                 Text("Facility unavailable or still loading.")
@@ -194,8 +210,7 @@ fun AppNavGraph(
 
                 onViewDetails = { id ->
                     navController.navigateToFacilityDetails(id)
-                }
-            )
+                })
         }
 
         // User profile

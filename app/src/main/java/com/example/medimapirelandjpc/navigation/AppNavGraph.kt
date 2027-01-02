@@ -13,15 +13,15 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
-import com.example.medimapirelandjpc.screens.facilities.FacilitiesScreen
 import com.example.medimapirelandjpc.screens.addfacility.AddFacilityScreen
 import com.example.medimapirelandjpc.screens.details.FacilityDetailsScreen
 import com.example.medimapirelandjpc.screens.editfacility.EditFacilityScreen
+import com.example.medimapirelandjpc.screens.facilities.FacilitiesScreen
 import com.example.medimapirelandjpc.screens.home.HomeScreen
 import com.example.medimapirelandjpc.screens.map.MapScreen
 import com.example.medimapirelandjpc.screens.profile.ProfileScreen
-import com.example.medimapirelandjpc.viewmodels.FacilityViewModel
 import com.example.medimapirelandjpc.viewmodels.AuthViewModel
+import com.example.medimapirelandjpc.viewmodels.FacilityViewModel
 
 private const val FACILITY_ID = "facilityId"
 
@@ -92,9 +92,9 @@ fun AppNavGraph(
         composable(AppDestinations.AddFacility.route) {
 
             AddFacilityScreen(
-                onSave = { facility ->
+                onSave = { facility, imageUri ->
 
-                    facilityViewModel.addFacility(facility)
+                    facilityViewModel.addFacility(facility, imageUri)
 
                     // Navigate to facilities after saving
                     navController.navigate(
@@ -171,10 +171,10 @@ fun AppNavGraph(
                 EditFacilityScreen(
                     facility = facility,
 
-                    onUpdate = { updatedFacility ->
+                    onUpdate = { updatedFacility, imageUri ->
 
                         facilityViewModel.updateFacility(
-                            updatedFacility
+                            updatedFacility, imageUri
                         )
 
                         // Return to updated facility details

@@ -12,45 +12,31 @@ import androidx.compose.material.icons.filled.Info
 
 // Define the navigation destinations for MediMap Ireland
 sealed class AppDestinations(
-    val route: String,
-    val title: String,
-    val icon: ImageVector
+    val route: String, val title: String, val icon: ImageVector
 ) {
     object Home : AppDestinations(
-        route = "home",
-        title = "Home",
-        icon = Icons.Default.Home
+        route = "home", title = "Home", icon = Icons.Default.Home
     )
 
     object Facilities : AppDestinations(
-        route = "facilities",
-        title = "Facilities",
-        icon = Icons.Default.LocalHospital
+        route = "facilities", title = "Facilities", icon = Icons.Default.LocalHospital
     )
 
     object AddFacility : AppDestinations(
-        route = "addfacility",
-        title = "Add",
-        icon = Icons.Default.AddCircle
+        route = "addfacility", title = "Add", icon = Icons.Default.AddCircle
     )
 
     object Map : AppDestinations(
-        route = "map",
-        title = "Map",
-        icon = Icons.Default.Map
+        route = "map", title = "Map", icon = Icons.Default.Map
     )
 
     object Profile : AppDestinations(
-        route = "profile",
-        title = "Profile",
-        icon = Icons.Default.Person
+        route = "profile", title = "Profile", icon = Icons.Default.Person
     )
 
     // Individual healthcare facility details
     object Details : AppDestinations(
-        route = "details/{facilityId}",
-        title = "Facility Details",
-        icon = Icons.Default.Info
+        route = "details/{facilityId}", title = "Facility Details", icon = Icons.Default.Info
     ) {
         fun createRoute(facilityId: String): String {
             return "details/$facilityId"
@@ -59,9 +45,7 @@ sealed class AppDestinations(
 
     // Edit an existing healthcare facility
     object EditFacility : AppDestinations(
-        route = "editfacility/{facilityId}",
-        title = "Edit Facility",
-        icon = Icons.Default.Edit
+        route = "editfacility/{facilityId}", title = "Edit Facility", icon = Icons.Default.Edit
     ) {
         fun createRoute(facilityId: String): String {
             return "editfacility/$facilityId"

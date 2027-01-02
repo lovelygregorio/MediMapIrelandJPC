@@ -1,26 +1,47 @@
 package com.example.medimapirelandjpc.screens.addfacility
 
 import android.Manifest
+import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.medimapirelandjpc.components.FacilityDropdown
+import com.example.medimapirelandjpc.components.ShowPhotoPicker
+import com.example.medimapirelandjpc.models.FacilityOptions
+import com.example.medimapirelandjpc.models.HealthcareFacilityModel
 import com.example.medimapirelandjpc.viewmodels.MapViewModel
 import com.google.android.gms.maps.model.CameraPosition
 import com.google.android.gms.maps.model.LatLng
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import com.example.medimapirelandjpc.components.FacilityDropdown
-import com.example.medimapirelandjpc.models.FacilityOptions
-import com.example.medimapirelandjpc.models.HealthcareFacilityModel
 import com.google.maps.android.compose.GoogleMap
 import com.google.maps.android.compose.Marker
 import com.google.maps.android.compose.rememberCameraPositionState
@@ -29,7 +50,8 @@ import com.google.maps.android.compose.rememberUpdatedMarkerState
 // Form for adding a new healthcare facility
 @Composable
 fun AddFacilityScreen(
-    existingFacility: HealthcareFacilityModel? = null, onSave: (HealthcareFacilityModel) -> Unit
+    existingFacility: HealthcareFacilityModel? = null,
+    onSave: (HealthcareFacilityModel, Uri?) -> Unit
 ) {
     // Store form input values
     var name by rememberSaveable {
@@ -73,6 +95,16 @@ fun AddFacilityScreen(
         mutableStateOf(false)
     }
 
+    // Store selected healthcare facility image
+    var selectedImageUri by rememberSaveable {
+        mutableStateOf<Uri?>(null)
+    }
+
+    // Retrieve existing facility image when editing
+    val existingImageUrl = existingFacility?.imageUrl ?: ""
+
+
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -108,7 +140,18 @@ fun AddFacilityScreen(
             minLines = 3,
             modifier = Modifier.fillMaxWidth()
         )
+        // Healthcare facility image
+        Text(
+            text = "Facility Image", style = MaterialTheme.typography.titleMedium
+        )
 
+        // Reusable photo picker component
+        ShowPhotoPicker(
+            selectedImageUri = selectedImageUri,
+            existingImageUrl = existingImageUrl,
+            onPhotoUriChanged = { uri ->
+                selectedImageUri = uri
+            })
         // County selection
         FacilityDropdown(
             label = "County *",
@@ -218,7 +261,7 @@ fun AddFacilityScreen(
                         lng = location?.longitude
                     )
 
-                    onSave(facility)
+                    onSave(facility, selectedImageUri)
                 }
             }, modifier = Modifier
                 .fillMaxWidth()
